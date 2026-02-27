@@ -1,0 +1,48 @@
+// ============================================================
+// viber-utils-bom: демонстрирует BOM + enforcedPlatform
+//
+// BOM (Bill of Materials) — это специальный модуль, который
+// не содержит кода, а только объявляет версии зависимостей.
+// Потребитель подключает BOM и может не указывать версии
+// для перечисленных в нём библиотек.
+//
+// platform() vs enforcedPlatform():
+//
+//   platform()         — рекомендует версии. Потребитель
+//                        может переопределить версию у себя.
+//
+//   enforcedPlatform() — ПРИНУДИТЕЛЬНО фиксирует версии.
+//                        Даже если потребитель или другая
+//                        зависимость запрашивают другую версию,
+//                        Gradle будёт использовать версию из BOM.
+//                        Выигрывает BOM, всегда.
+// ============================================================
+plugins {
+    id 'java-platform'  // специальный плагин для BOM-модулей
+}
+
+// обязателен именно потому что мы зависим от другого BOM
+javaPlatform {
+    allowDependencies()
+}
+
+dependencies {
+    // "я включаю в себя spring-boot-dependencies"
+    // platform() а не просто строка — потому что это тоже BOM, а не обычная либа
+// https://repo1.maven.org/maven2/org/springframework/boot/spring-boot-dependencies/4.0.3/spring-boot-dependencies-4.0.3.pom
+    api platform("org.springframework.boot:spring-boot-dependencies:4.0.3")
+
+    constraints {
+        // Фиксируем версии библиотек.
+        // Любой модуль, подключивший этот BOM через enforcedPlatform,
+        // получит именно эти версии — без возможности переопределить.
+        api 'org.apache.commons:commons-lang3:3.12.0'
+        // специально старее, чем в flow-utils — чтобы показать принудительность
+        api 'com.fasterxml.jackson.core:jackson-databind:2.15.0'
+        api 'org.slf4j:slf4j-api:2.0.13'
+        api 'org.slf4j:slf4j-simple:2.0.13'
+    }
+}
+
+// Подключим через:
+// implementation enforcedPlatform(project(':viber-utils-bom'))

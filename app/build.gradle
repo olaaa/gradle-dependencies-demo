@@ -1,0 +1,75 @@
+// ============================================================
+// app: потребитель всех четырёх типов зависимостей
+// ============================================================
+plugins {
+    id 'java'
+    id 'application'
+}
+
+application {
+    mainClass = 'com.example.app.Main'
+}
+
+dependencies {
+
+    // ----------------------------------------------------------
+    // 1. api-зависимость (транзитивная, видна потребителю)
+    //
+    // flow-utils подключил commons-lang3 через api().
+    // Это значит, что commons-lang3 "просачивается" сюда:
+    // app может использовать StringUtils напрямую,
+    // хотя явно не объявлял зависимость на commons-lang3.
+    //
+    // Это удобно, но опасно: app начинает неявно зависеть
+    // от чужой детали реализации. Если flow-utils уберёт
+    // commons-lang3 — app сломается при компиляции.
+    // ----------------------------------------------------------
+    implementation project(':flow-utils')
+
+    // ----------------------------------------------------------
+    // 2. implementation-зависимость (транзитивная, НЕ видна)
+    //
+    // wa-utils подключил guava через implementation().
+    // app НЕ получит guava в compile classpath.
+    // Попытка написать ImmutableList в этом модуле
+    // приведёт к ошибке компиляции.
+    //
+    // Guava всё равно окажется в runtime classpath — код
+    // wa-utils выполнится. Но использовать guava здесь
+    // напрямую — нельзя без явного объявления зависимости.
+    // ----------------------------------------------------------
+    implementation project(':wa-utils')
+
+    // ----------------------------------------------------------
+    // 3. enforcedPlatform (принудительные версии из BOM)
+    //
+    // viber-utils-bom объявляет версии библиотек.
+    // enforcedPlatform() заставляет Gradle использовать
+    // именно эти версии — даже если другие зависимости
+    // (например flow-utils) запрашивают другую версию.
+    //
+    // Пример конфликта в этом проекте:
+    //   flow-utils хочет commons-lang3:3.14.0
+    //   viber-utils-bom фиксирует commons-lang3:3.12.0
+    //   → enforcedPlatform выигрывает → будет 3.12.0
+    //
+    // Проверить итоговые версии:
+    //   ./gradlew app:dependencies --configuration compileClasspath
+    //
+    // platform() (без enforced) проиграл бы в этом конфликте:
+    // Gradle выбрал бы 3.14.0 как более новую версию.
+    // ----------------------------------------------------------
+    implementation enforcedPlatform(project(':viber-utils-bom'))
+
+    // ----------------------------------------------------------
+    // 4. Внешняя зависимость (из Maven Central)
+    //
+    // Версия НЕ указана — её диктует viber-utils-bom через
+    // enforcedPlatform выше. Если убрать enforcedPlatform —
+    // эта строка не скомпилируется (нет версии).
+    // ----------------------------------------------------------
+    implementation 'org.apache.commons:commons-lang3'
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'org.slf4j:slf4j-api'
+    runtimeOnly 'org.slf4j:slf4j-simple'
+}

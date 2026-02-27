@@ -1,0 +1,9 @@
+# Project exclude paths
+/.gradle/
+/app/build/
+/app/build/classes/java/main/
+/build/
+/flow-utils/build/
+/flow-utils/build/classes/java/main/
+/wa-utils/build/
+/wa-utils/build/classes/java/main/

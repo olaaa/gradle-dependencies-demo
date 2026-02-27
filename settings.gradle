@@ -1,0 +1,6 @@
+rootProject.name = 'gradle-demo'
+
+include ':flow-utils'
+include ':wa-utils'
+include ':viber-utils-bom'
+include ':app'
